@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Segmentacja naczyn - CHASE_DB1</title>
+  <style>
+    body { font-family: system-ui, Arial, sans-serif; margin: 2rem auto; max-width: 1000px;
+           padding: 0 1rem; color: #222; }
+    h1 { font-size: 1.4rem; }
+    form { background: #f4f4f6; padding: 1rem 1.2rem; border-radius: 8px; }
+    .row { margin: .6rem 0; }
+    label { font-weight: 600; }
+    select, input[type=file] { padding: .3rem; }
+    button { background: #2d6cdf; color: #fff; border: 0; padding: .55rem 1.2rem;
+             border-radius: 6px; font-size: 1rem; cursor: pointer; }
+    .sep { text-align: center; color: #888; margin: .4rem 0; }
+    .blad { background: #fde8e8; color: #a12; padding: .7rem 1rem; border-radius: 6px; }
+    .uwaga { background: #fff7e0; color: #7a5; padding: .6rem 1rem; border-radius: 6px;
+             color: #876500; }
+    .galeria { display: grid; grid-template-columns: repeat(4, 1fr); gap: .8rem;
+               margin: 1rem 0; }
+    .galeria figure { margin: 0; text-align: center; }
+    .galeria img { width: 100%; border: 1px solid #ccc; border-radius: 4px; }
+    .galeria figcaption { font-size: .8rem; margin-top: .25rem; }
+    table { border-collapse: collapse; width: 100%; margin-top: .5rem; }
+    th, td { border: 1px solid #ccc; padding: .45rem .6rem; text-align: center; }
+    th { background: #eef; }
+    td:first-child, th:first-child { text-align: left; }
+  </style>
+</head>
+<body>
+  <h1>Segmentacja naczyn dna oka &mdash; CHASE_DB1</h1>
+
+  {% if blad %}<p class="blad">{{ blad }}</p>{% endif %}
+
+  <form method="post" enctype="multipart/form-data">
+    <div class="row">
+      <label>Obraz z bazy:</label><br>
+      <select name="obraz_id">
+        <option value="">-- wybierz --</option>
+        {% for id in image_ids %}
+          <option value="{{ id }}" {% if id == wybrany %}selected{% endif %}>{{ id }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="sep">albo</div>
+    <div class="row">
+      <label>Wgraj wlasny plik (jpg / png):</label><br>
+      <input type="file" name="plik" accept=".jpg,.jpeg,.png">
+    </div>
+    <div class="row">
+      <button type="submit">Analizuj</button>
+    </div>
+    <p style="font-size:.8rem;color:#666;margin:.3rem 0 0">
+      Analiza wszystkich 3 metod moze potrwac kilkadziesiat sekund (zwlaszcza CNN).</p>
+  </form>
+
+  {% if wynik %}
+    <h2>Wynik: {{ wynik.nazwa }}</h2>
+
+    <div class="galeria">
+      {% for tytul, src in wynik.obrazy.items() %}
+        <figure>
+          <img src="{{ src }}" alt="{{ tytul }}">
+          <figcaption>{{ tytul }}</figcaption>
+        </figure>
+      {% endfor %}
+    </div>
+
+    {% if wynik.staty %}
+      <h3>Statystyki (w obrebie FOV, wzgledem maski eksperta)</h3>
+      <table>
+        <tr>
+          <th>Metoda</th>
+          {% for c in cols %}<th>{{ c }}</th>{% endfor %}
+        </tr>
+        {% for w in wynik.staty %}
+          <tr>
+            <td>{{ w.metoda }}</td>
+            {% for c in cols %}<td>{{ '%.4f'|format(w[c]) }}</td>{% endfor %}
+          </tr>
+        {% endfor %}
+      </table>
+    {% endif %}
+
+    {% if wynik.uwaga %}<p class="uwaga">{{ wynik.uwaga }}</p>{% endif %}
+  {% endif %}
+</body>
+</html>
